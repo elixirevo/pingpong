@@ -1,0 +1,34 @@
+{
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "command": "c=\"/Users/elixir/.local/bin/coopera\"; [ -x \"$c\" ] || c=\"$(command -v coopera)\"; [ -x \"$c\" ] && COOPERA_TOOL=claude-code \"$c\" hook session-end || echo {}",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "c=\"/Users/elixir/.local/bin/coopera\"; [ -x \"$c\" ] || c=\"$(command -v coopera)\"; [ -x \"$c\" ] && COOPERA_TOOL=claude-code \"$c\" hook session-start || echo {}",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "c=\"/Users/elixir/.local/bin/coopera\"; [ -x \"$c\" ] || c=\"$(command -v coopera)\"; [ -x \"$c\" ] && COOPERA_TOOL=claude-code \"$c\" hook user-prompt-submit || echo {}",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

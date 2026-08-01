@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="한 키보드로 두 명이 함께 즐기는 로컬 핑퐁 게임"
+    />
+    <title>Ping Pong — Local Duel</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./src/game.js"></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="핑퐁 게임 처음 화면">
+          <span class="brand-mark" aria-hidden="true">
+            <span></span>
+          </span>
+          <span class="brand-copy">
+            <strong>PING PONG</strong>
+            <small>LOCAL DUEL</small>
+          </span>
+        </a>
+
+        <div class="match-rule" aria-label="승리 조건">
+          <span class="live-dot" aria-hidden="true"></span>
+          FIRST TO <strong>7</strong>
+        </div>
+      </header>
+
+      <section class="scoreboard" aria-label="점수판">
+        <div class="player player-one">
+          <div>
+            <span class="player-index">PLAYER 01</span>
+            <strong>민트</strong>
+          </div>
+          <span id="leftScore" class="score" aria-label="왼쪽 플레이어 점수">0</span>
+        </div>
+
+        <div class="match-state">
+          <span>현재 상태</span>
+          <strong id="matchStatus" aria-live="polite">READY</strong>
+        </div>
+
+        <div class="player player-two">
+          <span id="rightScore" class="score" aria-label="오른쪽 플레이어 점수">0</span>
+          <div>
+            <span class="player-index">PLAYER 02</span>
+            <strong>코랄</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="arena-section" aria-label="핑퐁 경기장">
+        <div class="arena-frame">
+          <canvas
+            id="gameCanvas"
+            width="960"
+            height="540"
+            tabindex="0"
+            role="img"
+            aria-label="두 명이 키보드로 조작하는 핑퐁 경기장"
+            aria-describedby="controlsDescription"
+          >
+            이 게임을 실행하려면 HTML Canvas를 지원하는 브라우저가 필요합니다.
+          </canvas>
+
+          <div id="gameOverlay" class="game-overlay">
+            <div class="overlay-card">
+              <span id="overlayEyebrow" class="overlay-eyebrow">LOCAL 2P</span>
+              <h1 id="overlayTitle">두 명, 하나의 키보드</h1>
+              <p id="overlayCopy">
+                같은 화면에서 바로 겨뤄보세요. 먼저 7점을 얻는 플레이어가
+                승리합니다.
+              </p>
+              <button id="primaryAction" class="primary-button" type="button">
+                <span>게임 시작</span>
+                <kbd>SPACE</kbd>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="control-deck" id="controlsDescription">
+        <div class="control-group">
+          <span class="control-player mint">P1</span>
+          <span class="key-pair"><kbd>W</kbd><kbd>S</kbd></span>
+          <span>위 · 아래</span>
+        </div>
+
+        <div class="control-group">
+          <span class="control-player coral">P2</span>
+          <span class="key-pair"><kbd>↑</kbd><kbd>↓</kbd></span>
+          <span>위 · 아래</span>
+        </div>
+
+        <div class="utility-controls">
+          <span><kbd>SPACE</kbd> 시작 · 일시정지</span>
+          <span><kbd>R</kbd> 다시 시작</span>
+          <button id="resetButton" class="reset-button" type="button">
+            경기 초기화
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <noscript>이 게임을 플레이하려면 JavaScript를 활성화해주세요.</noscript>
+  </body>
+</html>
