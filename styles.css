@@ -367,6 +367,47 @@ button {
   line-height: 1.7;
 }
 
+.mode-selector {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mode-tab {
+  flex: 1;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transition:
+    color 140ms ease,
+    background 140ms ease;
+}
+
+.mode-tab:hover {
+  color: var(--ink);
+}
+
+.mode-tab.is-active {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.mode-tab:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
 .primary-button {
   min-width: 180px;
   min-height: 48px;

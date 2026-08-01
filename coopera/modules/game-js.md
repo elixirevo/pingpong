@@ -1,11 +1,18 @@
 ---
 title: game.js — single-file game module
 type: module
-anchors: ["src/game.js"]
-triggers: [game loop, state machine, phase, paddle, canvas]
-summary: All gameplay lives in one IIFE in src/game.js — frozen constant blocks (WORLD/PADDLE/BALL/COLORS), a single mutable state object with a phase machine, and a fixed-timestep loop.
+anchors:
+- src/game.js
+triggers:
+- game loop
+- state machine
+- phase
+- paddle
+- canvas
+summary: 'game.js now also contains an AI mode: a state.mode flag (''pvp''|''ai''), an AI prediction function, a reaction timer, and conditional UI hiding for P2 key hints.'
 last_verified: 95f3941
 confidence: draft
+source: coopera/sessions/20260801-150255-57469fd0.md
 ---
 
 ## Structure
@@ -33,3 +40,12 @@ confidence: draft
   phases must extend that function or the overlay silently goes stale.
 - Canvas is resolution-scaled in `resizeCanvas()` (devicePixelRatio capped
   at 2); world coordinates are always 960×540 regardless of canvas size.
+
+
+### Session update
+## AI mode additions (2026-08-02)
+- `state.mode` — `'pvp'` | `'ai'`; persists across rematches.
+- `state.aiTarget`, `state.aiReactionTimer` — prediction state for the right paddle.
+- `updateAiTarget()` — simulates ball trajectory with wall reflections to find Y intercept at the right paddle plane.
+- `update()` branches on `state.mode`: in `'ai'` mode the right paddle moves toward `aiTarget` (with ±35 px error) or center-drifts when the ball retreats.
+- `updateInterface()` hides P2 key hints and labels the right side 'COMPUTER / AI' when `state.mode === 'ai'`.

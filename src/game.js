@@ -32,6 +32,11 @@
     yellow: "#f6d45f",
   });
 
+  const AI = Object.freeze({
+    reactionInterval: 0.12,
+    errorRange: 35,
+  });
+
   const canvas = document.querySelector("#gameCanvas");
   const context = canvas.getContext("2d");
   const overlay = document.querySelector("#gameOverlay");
@@ -44,6 +49,12 @@
   const matchStatus = document.querySelector("#matchStatus");
   const leftScore = document.querySelector("#leftScore");
   const rightScore = document.querySelector("#rightScore");
+  const modeSelector = document.querySelector("#modeSelector");
+  const mode2pButton = document.querySelector("#mode2pButton");
+  const modeAiButton = document.querySelector("#modeAiButton");
+  const rightPlayerIndex = document.querySelector("#rightPlayerIndex");
+  const rightPlayerName = document.querySelector("#rightPlayerName");
+  const p2Controls = document.querySelector("#p2Controls");
 
   if (!context) {
     throw new Error("Canvas 2D context를 사용할 수 없습니다.");
@@ -61,12 +72,15 @@
 
   const state = {
     phase: "ready",
+    mode: "2p",
     scores: { left: 0, right: 0 },
     winner: null,
     serveTimer: 0,
     nextServeDirection: 1,
     lastTimestamp: performance.now(),
     accumulator: 0,
+    aiTarget: WORLD.height / 2,
+    aiReactionTimer: 0,
     leftPaddle: createPaddle(PADDLE.inset, COLORS.mint),
     rightPaddle: createPaddle(
       WORLD.width - PADDLE.inset - PADDLE.width,
@@ -133,6 +147,8 @@
     state.winner = null;
     state.accumulator = 0;
     state.lastTimestamp = performance.now();
+    state.aiTarget = WORLD.height / 2;
+    state.aiReactionTimer = 0;
     centerPaddles();
     prepareServe();
     state.phase = startPlaying ? "playing" : "ready";
@@ -185,13 +201,20 @@
     rightScore.textContent = String(state.scores.right);
     canvas.dataset.gameState = state.phase;
 
+    const isAi = state.mode === "ai";
+    rightPlayerIndex.textContent = isAi ? "COMPUTER" : "PLAYER 02";
+    rightPlayerName.textContent = isAi ? "AI" : "코랄";
+    p2Controls.hidden = isAi;
+
     if (state.phase === "ready") {
       matchStatus.textContent = "READY";
       overlay.hidden = false;
-      overlayEyebrow.textContent = "LOCAL 2P";
-      overlayTitle.textContent = "두 명, 하나의 키보드";
-      overlayCopy.textContent =
-        "같은 화면에서 바로 겨뤄보세요. 먼저 7점을 얻는 플레이어가 승리합니다.";
+      modeSelector.hidden = false;
+      overlayEyebrow.textContent = isAi ? "VS AI" : "LOCAL 2P";
+      overlayTitle.textContent = isAi ? "AI와 대결" : "두 명, 하나의 키보드";
+      overlayCopy.textContent = isAi
+        ? "AI 상대로 실력을 겨뤄보세요. 먼저 7점을 얻으면 승리합니다."
+        : "같은 화면에서 바로 겨뤄보세요. 먼저 7점을 얻는 플레이어가 승리합니다.";
       primaryActionLabel.textContent = "게임 시작";
       return;
     }
@@ -199,6 +222,7 @@
     if (state.phase === "paused") {
       matchStatus.textContent = "PAUSED";
       overlay.hidden = false;
+      modeSelector.hidden = true;
       overlayEyebrow.textContent = "PAUSED";
       overlayTitle.textContent = "잠시 멈췄어요";
       overlayCopy.textContent =
@@ -208,11 +232,14 @@
     }
 
     if (state.phase === "gameover") {
-      const winnerName = state.winner === "left" ? "민트" : "코랄";
+      const winnerName = isAi
+        ? (state.winner === "left" ? "플레이어" : "AI")
+        : (state.winner === "left" ? "민트" : "코랄");
       matchStatus.textContent = "MATCH OVER";
       overlay.hidden = false;
+      modeSelector.hidden = false;
       overlayEyebrow.textContent = "WINNER";
-      overlayTitle.textContent = `${winnerName} 플레이어 승리!`;
+      overlayTitle.textContent = `${winnerName} 승리!`;
       overlayCopy.textContent =
         `최종 스코어 ${state.scores.left} : ${state.scores.right}. ` +
         "Space 또는 아래 버튼으로 새 경기를 시작하세요.";
@@ -220,8 +247,16 @@
       return;
     }
 
+    modeSelector.hidden = true;
     overlay.hidden = true;
     matchStatus.textContent = state.serveTimer > 0 ? "SERVE" : "RALLY";
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    mode2pButton.classList.toggle("is-active", mode === "2p");
+    modeAiButton.classList.toggle("is-active", mode === "ai");
+    updateInterface();
   }
 
   function animateScore(side) {
@@ -298,6 +333,40 @@
     }
   }
 
+  function predictBallY() {
+    const { x, y, vx, vy } = state.ball;
+    if (vx <= 0) return WORLD.height / 2;
+
+    const t = (state.rightPaddle.x - x) / vx;
+    let predictedY = y + vy * t;
+
+    const lo = BALL.radius;
+    const span = WORLD.height - 2 * BALL.radius;
+    predictedY -= lo;
+    predictedY = ((predictedY % (2 * span)) + 2 * span) % (2 * span);
+    if (predictedY > span) predictedY = 2 * span - predictedY;
+    return predictedY + lo;
+  }
+
+  function updateAI(deltaTime) {
+    state.aiReactionTimer -= deltaTime;
+    if (state.aiReactionTimer <= 0) {
+      state.aiReactionTimer = AI.reactionInterval;
+      const base = state.ball.vx > 0 ? predictBallY() : WORLD.height / 2;
+      const error = (Math.random() * 2 - 1) * AI.errorRange;
+      state.aiTarget = clamp(
+        base + error,
+        BALL.radius + PADDLE.height / 2,
+        WORLD.height - BALL.radius - PADDLE.height / 2,
+      );
+    }
+
+    const paddleCenter = state.rightPaddle.y + PADDLE.height / 2;
+    const diff = state.aiTarget - paddleCenter;
+    const direction = diff > 5 ? 1 : diff < -5 ? -1 : 0;
+    updatePaddle(state.rightPaddle, direction, deltaTime);
+  }
+
   function updateBall(deltaTime) {
     if (state.serveTimer > 0) {
       state.serveTimer = Math.max(0, state.serveTimer - deltaTime);
@@ -341,12 +410,17 @@
   function update(deltaTime) {
     const leftDirection =
       Number(pressedKeys.has("KeyS")) - Number(pressedKeys.has("KeyW"));
-    const rightDirection =
-      Number(pressedKeys.has("ArrowDown")) -
-      Number(pressedKeys.has("ArrowUp"));
-
     updatePaddle(state.leftPaddle, leftDirection, deltaTime);
-    updatePaddle(state.rightPaddle, rightDirection, deltaTime);
+
+    if (state.mode === "ai") {
+      updateAI(deltaTime);
+    } else {
+      const rightDirection =
+        Number(pressedKeys.has("ArrowDown")) -
+        Number(pressedKeys.has("ArrowUp"));
+      updatePaddle(state.rightPaddle, rightDirection, deltaTime);
+    }
+
     updateBall(deltaTime);
   }
 
@@ -614,6 +688,8 @@
 
   primaryAction.addEventListener("click", toggleMatch);
   resetButton.addEventListener("click", startMatch);
+  mode2pButton.addEventListener("click", () => setMode("2p"));
+  modeAiButton.addEventListener("click", () => setMode("ai"));
 
   centerPaddles();
   prepareServe(1);
